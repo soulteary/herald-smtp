@@ -7,9 +7,9 @@
     "skipped": 0
   },
   "coverage": {
-    "covered_statements": 283,
-    "total_statements": 287,
-    "percentage": 98.61,
+    "covered_statements": 282,
+    "total_statements": 286,
+    "percentage": 98.6,
     "threshold": 0
   },
   "packages": [
@@ -32,7 +32,7 @@
       "status": "pass",
       "tests": 26,
       "failed": 0,
-      "coverage": 97.73
+      "coverage": 97.71
     },
     {
       "name": "internal/idempotency",
