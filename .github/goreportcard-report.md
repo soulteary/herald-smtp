@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (97.8%)
+**Grade: A+** (100.0%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 16 |
-| Issues | 3 |
+| Issues | 0 |
 
 ## Checks
 
@@ -13,21 +13,12 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 81% |
+| gocyclo | 100% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
 
-## Issues
-
-### gocyclo
-
-- `internal/smtp/integration_test.go`
-  - Line 44: cyclomatic complexity 24 for function (*smtpTestServer).serve
-- `main_test.go`
-  - Line 102: cyclomatic complexity 22 for function TestMainShutdownTimeoutExitsNonzero
-- `internal/idempotency/idempotency_test.go`
-  - Line 215: cyclomatic complexity 18 for function TestCleanupRetainsLiveResponsesAndInFlightOwners
+No issues found. Nice work!
 
 ---
 
