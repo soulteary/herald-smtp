@@ -58,16 +58,7 @@ func SendHandler(c fiber.Ctx, smtpClient smtpSender, idemStore *idempotency.Stor
 		fingerprint = requestFingerprint(req)
 		cached, decision, beginErr := idemStore.Begin(c.Context(), req.IdempotencyKey, fingerprint)
 		if beginErr != nil {
-			var providerErr *provider.ProviderError
-			switch {
-			case errors.Is(beginErr, idempotency.ErrCapacityExceeded):
-				providerErr = provider.ErrRateLimited("too many active idempotency keys")
-			case errors.Is(beginErr, context.DeadlineExceeded):
-				providerErr = provider.ErrTimeout("idempotent request wait timed out", beginErr)
-			default:
-				providerErr = provider.ErrSendFailed("idempotent request wait canceled", beginErr)
-			}
-			return sendFailure(c, nil, providerErr)
+			return sendFailure(c, nil, beginReservationError(beginErr))
 		}
 		switch decision {
 		case idempotency.Conflict:
@@ -105,6 +96,17 @@ func SendHandler(c fiber.Ctx, smtpClient smtpSender, idemStore *idempotency.Stor
 	return c.JSON(provider.HTTPSendResponse{
 		OK: true, MessageID: messageID, Provider: "smtp",
 	})
+}
+
+func beginReservationError(err error) *provider.ProviderError {
+	switch {
+	case errors.Is(err, idempotency.ErrCapacityExceeded):
+		return provider.ErrRateLimited("too many active idempotency keys")
+	case errors.Is(err, context.DeadlineExceeded):
+		return provider.ErrTimeout("idempotent request wait timed out", err)
+	default:
+		return provider.ErrSendFailed("idempotent request wait canceled", err)
+	}
 }
 
 // authorized reports whether the request carries a valid API key (or auth is disabled).
