@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -42,6 +43,26 @@ func testAppWithStore(mock smtpSender, idemStore *idempotency.Store) *fiber.App 
 		return SendHandler(c, mock, idemStore, log)
 	})
 	return app
+}
+
+func TestBeginReservationErrorPreservesContextFailure(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		cause   error
+		reason  provider.ErrorReason
+		message string
+	}{
+		{"deadline exceeded", context.DeadlineExceeded, provider.ReasonTimeout, "idempotent request wait timed out"},
+		{"canceled", context.Canceled, provider.ReasonSendFailed, "idempotent request wait canceled"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := fmt.Errorf("reserve: %w", test.cause)
+			got := beginReservationError(err)
+			if got.Reason != test.reason || got.Message != test.message || !errors.Is(got, test.cause) {
+				t.Errorf("beginReservationError(%v) = %#v, want reason %q, message %q, and the original cause", err, got, test.reason, test.message)
+			}
+		})
+	}
 }
 
 func TestSendHandler_Unauthorized(t *testing.T) {
