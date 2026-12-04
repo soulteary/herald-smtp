@@ -223,9 +223,7 @@ func TestCleanupRetainsLiveResponsesAndInFlightOwners(t *testing.T) {
 		}
 	}
 	s.nextCleanup = time.Time{}
-	if _, decision, err := s.Begin(context.Background(), "earlier", "earlier"); err != nil || decision != Hit {
-		t.Fatalf("scheduled cleanup lost live response: %v %v", decision, err)
-	}
+	assertCachedResponse(t, s, "earlier", "scheduled cleanup lost live response")
 	expired := s.m["expired"]
 	expired.expiresAt = time.Now().Add(-time.Second)
 	s.m["expired"] = expired
@@ -237,17 +235,19 @@ func TestCleanupRetainsLiveResponsesAndInFlightOwners(t *testing.T) {
 		t.Fatal("live expiry was not preserved for future cleanup")
 	}
 	for _, key := range []string{"earlier", "later"} {
-		value, decision, err := s.Begin(context.Background(), key, key)
-		if err != nil || decision != Hit || value.MessageID != "message-"+key {
-			t.Fatalf("live response %s changed: %+v %v %v", key, value, decision, err)
-		}
+		assertCachedResponse(t, s, key, "live response changed")
 	}
 	if _, decision, err := s.Begin(context.Background(), "pending", "different"); err != nil || decision != Conflict {
 		t.Fatalf("cleanup lost in-flight owner: %v %v", decision, err)
 	}
 	s.Finish("pending", "pending", true, "message-pending")
-	value, decision, err := s.Begin(context.Background(), "pending", "pending")
-	if err != nil || decision != Hit || value.MessageID != "message-pending" {
-		t.Fatalf("owner could not complete: %+v %v %v", value, decision, err)
+	assertCachedResponse(t, s, "pending", "owner could not complete")
+}
+
+func assertCachedResponse(t *testing.T, s *Store, key, failure string) {
+	t.Helper()
+	value, decision, err := s.Begin(context.Background(), key, key)
+	if err != nil || decision != Hit || value.MessageID != "message-"+key {
+		t.Fatalf("%s for %s: %+v %v %v", failure, key, value, decision, err)
 	}
 }

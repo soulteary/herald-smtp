@@ -91,39 +91,33 @@ func (s *smtpTestServer) serve() {
 		}
 
 		command := strings.ToUpper(line)
-		switch {
-		case strings.HasPrefix(command, "EHLO "):
-			if !writeResponse("250-localhost\r\n250 8BITMIME\r\n") {
-				return
-			}
-		case strings.HasPrefix(command, "HELO "), strings.HasPrefix(command, "MAIL FROM:"):
-			if !writeResponse("250 2.1.0 OK\r\n") {
-				return
-			}
-		case strings.HasPrefix(command, "RCPT TO:"):
-			if s.reject {
-				if !writeResponse("550 5.1.1 recipient rejected\r\n") {
-					return
-				}
-			} else if !writeResponse("250 2.1.5 OK\r\n") {
-				return
-			}
-		case command == "DATA":
-			inData = true
-			if !writeResponse("354 end with <CRLF>.<CRLF>\r\n") {
-				return
-			}
-		case command == "QUIT":
-			_ = writeResponse("221 2.0.0 bye\r\n")
+		inData = command == "DATA"
+		if !writeResponse(s.commandResponse(command)) || command == "QUIT" {
 			return
-		default:
-			if !writeResponse("502 5.5.1 command not implemented\r\n") {
-				return
-			}
 		}
 	}
 	if err := reader.Err(); err != nil {
 		s.errors <- err
+	}
+}
+
+func (s *smtpTestServer) commandResponse(command string) string {
+	switch {
+	case strings.HasPrefix(command, "EHLO "):
+		return "250-localhost\r\n250 8BITMIME\r\n"
+	case strings.HasPrefix(command, "HELO "), strings.HasPrefix(command, "MAIL FROM:"):
+		return "250 2.1.0 OK\r\n"
+	case strings.HasPrefix(command, "RCPT TO:"):
+		if s.reject {
+			return "550 5.1.1 recipient rejected\r\n"
+		}
+		return "250 2.1.5 OK\r\n"
+	case command == "DATA":
+		return "354 end with <CRLF>.<CRLF>\r\n"
+	case command == "QUIT":
+		return "221 2.0.0 bye\r\n"
+	default:
+		return "502 5.5.1 command not implemented\r\n"
 	}
 }
 

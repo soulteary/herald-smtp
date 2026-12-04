@@ -100,28 +100,33 @@ func TestMainLifecycle(t *testing.T) {
 }
 
 func TestMainShutdownTimeoutExitsNonzero(t *testing.T) {
-	if os.Getenv("HERALD_SMTP_TEST_BLOCKED_SHUTDOWN") != "1" {
-		args := []string{"-test.run=^TestMainShutdownTimeoutExitsNonzero$"}
-		if coverage := flag.Lookup("test.gocoverdir"); coverage != nil && coverage.Value.String() != "" {
-			args = append(args, "-test.gocoverdir="+coverage.Value.String())
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		cmd := exec.CommandContext(ctx, os.Args[0], args...)
-		cmd.Env = append(os.Environ(), "HERALD_SMTP_TEST_BLOCKED_SHUTDOWN=1")
-		output, err := cmd.CombinedOutput()
-		var exitErr *exec.ExitError
-		if ctx.Err() != nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
-			t.Fatalf("shutdown must exit 1: err=%v context=%v\n%s", err, ctx.Err(), output)
-		}
-		if strings.Contains(string(output), "--- FAIL:") {
-			t.Fatalf("shutdown helper assertions failed: %s", output)
-		}
-		if !strings.Contains(string(output), "shutdown error") || !strings.Contains(string(output), "context deadline exceeded") {
-			t.Fatalf("missing shutdown deadline diagnostic: %s", output)
-		}
+	if os.Getenv("HERALD_SMTP_TEST_BLOCKED_SHUTDOWN") == "1" {
+		runBlockedShutdownFixture(t)
 		return
 	}
+	args := []string{"-test.run=^TestMainShutdownTimeoutExitsNonzero$"}
+	if coverage := flag.Lookup("test.gocoverdir"); coverage != nil && coverage.Value.String() != "" {
+		args = append(args, "-test.gocoverdir="+coverage.Value.String())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], args...)
+	cmd.Env = append(os.Environ(), "HERALD_SMTP_TEST_BLOCKED_SHUTDOWN=1")
+	output, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if ctx.Err() != nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
+		t.Fatalf("shutdown must exit 1: err=%v context=%v\n%s", err, ctx.Err(), output)
+	}
+	if strings.Contains(string(output), "--- FAIL:") {
+		t.Fatalf("shutdown helper assertions failed: %s", output)
+	}
+	if !strings.Contains(string(output), "shutdown error") || !strings.Contains(string(output), "context deadline exceeded") {
+		t.Fatalf("missing shutdown deadline diagnostic: %s", output)
+	}
+}
+
+func runBlockedShutdownFixture(t *testing.T) {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
