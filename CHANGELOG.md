@@ -5,6 +5,10 @@ Notable changes to herald-smtp are recorded in this file. The project follows
 
 ## [Unreleased]
 
+## [1.2.11] - 2026-12-05
+
+This release updates the health-check, logging, and version modules linked into the SMTP provider. [Dependency changes](docs/releases/v1.2.11.md)
+
 ## [1.2.10] - 2026-11-26
 
 ### Dependencies
